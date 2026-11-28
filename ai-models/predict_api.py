@@ -391,3 +391,6 @@ if __name__ == '__main__':
     print("  GET  /api/heatmap-data/<city>")
     print("="*60 + "\n")
     app.run(host='0.0.0.0', port=5002, debug=False)
+else:
+    # Called by gunicorn — load models at import time
+    load_all()
