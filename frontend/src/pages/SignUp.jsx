@@ -5,7 +5,7 @@ import "./AuthStyles.css";
 
 const SignUp = () => {
     const avatars = [
-        "/avatar_male_1_1772875227901.png",
+        "/avatar_male_1_new_1772877387882.png",
         "/avatar_male_2_new_1772877402690.png",
         "/avatar_female_1_new_1772877416477.png",
         "/avatar_female_2_new_1772877431449.png"
