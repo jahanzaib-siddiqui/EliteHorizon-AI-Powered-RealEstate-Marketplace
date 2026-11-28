@@ -61,6 +61,9 @@
 
 /* Buttons */
 .tp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 9px 20px;
   border-radius: 8px;
   font-size: 13.5px;
@@ -69,6 +72,7 @@
   border: none;
   transition: all 0.2s ease;
   font-family: inherit;
+  white-space: nowrap;
 }
 .tp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .tp-btn-primary   { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; box-shadow: 0 4px 12px rgba(22,163,74,0.3); }
