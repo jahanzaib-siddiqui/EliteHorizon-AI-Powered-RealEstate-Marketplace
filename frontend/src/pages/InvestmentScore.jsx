@@ -121,14 +121,26 @@ export default function InvestmentScore() {
     setLocationZone(zones[0]);
   }, [city]);
 
-  // Check API health on mount
+  // Check API health on mount — retry every 15s while models loading
   useEffect(() => {
-    const hc = new AbortController();
-    setTimeout(() => hc.abort(), 10000);
-    fetch(`${API_URL}/api/health`, { signal: hc.signal })
-      .then((res) => res.json())
-      .then(() => setApiStatus('ok'))
-      .catch(() => setApiStatus('offline'));
+    let timer;
+    const check = () => {
+      const hc = new AbortController();
+      setTimeout(() => hc.abort(), 10000);
+      fetch(`${API_URL}/api/health`, { signal: hc.signal })
+        .then((res) => res.json())
+        .then((d) => {
+          if (d.status === 'ok') {
+            setApiStatus('ok');
+          } else {
+            setApiStatus('checking');
+            timer = setTimeout(check, 15000);
+          }
+        })
+        .catch(() => setApiStatus('offline'));
+    };
+    check();
+    return () => clearTimeout(timer);
   }, []);
 
   // Score counter animation
@@ -224,8 +236,8 @@ export default function InvestmentScore() {
         <div className="is-hero-orb is-hero-orb-2" />
         
         <div className="is-hero-badge">
-          <span className="is-hero-stat-dot" style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: apiStatus === 'ok' ? '#10b981' : '#ef4444', marginRight: '8px' }} />
-          {apiStatus === 'ok' ? 'AI Engine Online' : 'AI Engine Offline'}
+          <span className="is-hero-stat-dot" style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: apiStatus === 'ok' ? '#10b981' : apiStatus === 'checking' ? '#f59e0b' : '#ef4444', marginRight: '8px' }} />
+          {apiStatus === 'ok' ? 'AI Engine Online' : apiStatus === 'checking' ? 'AI Engine Warming Up…' : 'AI Engine Offline'}
         </div>
         
         <h1>AI-Powered <span>Investment Score</span></h1>

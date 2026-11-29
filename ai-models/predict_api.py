@@ -5,7 +5,7 @@
 ==========================================================================
 """
 
-import os, json, math
+import os, json, math, threading
 import numpy as np
 import joblib
 from flask import Flask, request, jsonify
@@ -21,6 +21,7 @@ DATA_DIR   = os.path.join(os.path.dirname(__file__), 'data')
 loaded_models = {}
 loaded_meta   = {}
 heatmap_cache = {}
+_models_ready = False   # True once load_all() completes
 
 # ── Encoding maps (must match train.py) ────────────────────────────────────
 LAHORE_ZONES = {
@@ -150,6 +151,8 @@ def load_all():
         print(f"  ✅ Heatmap data loaded")
 
     print(f"\n  🚀 {len(loaded_models)} models ready.\n")
+    global _models_ready
+    _models_ready = True
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  ROUTES
@@ -158,16 +161,18 @@ def load_all():
 @app.route('/api/health', methods=['GET'])
 def health():
     return jsonify({
-        'status': 'ok',
+        'status': 'ok' if _models_ready else 'loading',
         'models_loaded': list(loaded_models.keys()),
         'heatmap_cities': list(heatmap_cache.keys()),
-        'message': 'Elite Horizon AI API v2 running'
+        'message': 'Elite Horizon AI API v2 running' if _models_ready else 'Models loading, please wait...'
     })
 
 
 # ── Price Prediction ─────────────────────────────────────────────────────────
 @app.route('/api/predict', methods=['POST'])
 def predict():
+    if not _models_ready:
+        return jsonify({'success': False, 'error': 'Models are still loading. Please wait 30 seconds and try again.'}), 503
     try:
         d             = request.get_json()
         area          = float(d.get('area', 5))
@@ -395,5 +400,6 @@ if __name__ == '__main__':
     print("="*60 + "\n")
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5002)), debug=False)
 else:
-    # Called by gunicorn — load models at import time
-    load_all()
+    # Called by gunicorn — load models in background thread so worker
+    # boots immediately (avoids 30s gunicorn timeout on PythonAnywhere)
+    threading.Thread(target=load_all, daemon=True).start()

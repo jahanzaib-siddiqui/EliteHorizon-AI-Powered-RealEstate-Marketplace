@@ -219,14 +219,27 @@ export default function AIPricePrediction() {
 
   const mainRef = useRef(null);
 
-  /* Check API health */
+  /* Check API health — retry every 15s while loading */
   useEffect(() => {
-    const hc = new AbortController();
-    setTimeout(() => hc.abort(), 10000);
-    fetch(`${API_URL}/api/health`, { signal: hc.signal })
-      .then(r => r.json())
-      .then(() => setApiStatus('ok'))
-      .catch(() => setApiStatus('offline'));
+    let timer;
+    const check = () => {
+      const hc = new AbortController();
+      setTimeout(() => hc.abort(), 10000);
+      fetch(`${API_URL}/api/health`, { signal: hc.signal })
+        .then(r => r.json())
+        .then(d => {
+          if (d.status === 'ok') {
+            setApiStatus('ok');
+          } else {
+            // still loading models — retry after 15s
+            setApiStatus('checking');
+            timer = setTimeout(check, 15000);
+          }
+        })
+        .catch(() => setApiStatus('offline'));
+    };
+    check();
+    return () => clearTimeout(timer);
   }, []);
 
   /* Auto-scroll to top of wizard on step change */
@@ -433,11 +446,17 @@ export default function AIPricePrediction() {
       {/* ── MAIN ── */}
       <div className="ai-main" ref={mainRef}>
 
-        {/* API offline warning */}
+        {/* API status banner */}
         {apiStatus === 'offline' && (
           <div className="ai-error-box" style={{marginBottom:'16px'}}>
             <FaExclamationTriangle style={{flexShrink:0}} />
-            AI server offline. Start it: <code style={{marginLeft:'8px', background:'rgba(0,0,0,0.1)', padding:'2px 8px', borderRadius:'4px'}}>cd ai-models &amp;&amp; python3 predict_api.py</code>
+            AI server is unreachable. Please try again in a moment.
+          </div>
+        )}
+        {apiStatus === 'checking' && (
+          <div className="ai-error-box" style={{marginBottom:'16px', background:'#fff8e1', borderColor:'#f59e0b', color:'#92400e'}}>
+            <FaExclamationTriangle style={{flexShrink:0}} />
+            AI server is warming up — models loading, please wait ~30 seconds then retry.
           </div>
         )}
 
