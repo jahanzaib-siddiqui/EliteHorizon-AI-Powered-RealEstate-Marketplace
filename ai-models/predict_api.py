@@ -402,7 +402,6 @@ if __name__ == '__main__':
     print("="*60 + "\n")
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5002)), debug=False)
 else:
-    # Called by gunicorn --preload: load synchronously before workers fork.
-    # On Render.com there is no CPU time limit so this is safe.
-    # Background thread is NOT used here because --preload handles it correctly.
-    threading.Thread(target=load_all, daemon=True).start()
+    # Called by gunicorn --preload on Render (no CPU time limit).
+    # Load models synchronously so workers inherit fully-loaded models after fork.
+    load_all()
