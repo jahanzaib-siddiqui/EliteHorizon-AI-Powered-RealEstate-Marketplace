@@ -131,8 +131,11 @@ def load_all():
     for key, fname in files.items():
         p = os.path.join(MODELS_DIR, fname)
         if os.path.exists(p):
-            loaded_models[key] = joblib.load(p)
-            print(f"  ✅ {key}")
+            try:
+                loaded_models[key] = joblib.load(p)
+                print(f"  ✅ {key}")
+            except Exception as e:
+                print(f"  ⚠️  {key} failed to load (sklearn version mismatch): {e}")
         else:
             print(f"  ⚠️  {fname} not found")
 
@@ -390,7 +393,7 @@ if __name__ == '__main__':
     print("  POST /api/investment-score")
     print("  GET  /api/heatmap-data/<city>")
     print("="*60 + "\n")
-    app.run(host='0.0.0.0', port=5002, debug=False)
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5002)), debug=False)
 else:
     # Called by gunicorn — load models at import time
     load_all()
