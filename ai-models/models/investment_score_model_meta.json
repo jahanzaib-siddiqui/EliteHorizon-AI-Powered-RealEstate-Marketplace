@@ -1,7 +1,7 @@
 {
   "model_name": "investment_score_model",
   "algorithm": "Random Forest",
-  "sklearn_version": "1.2.2",
+  "sklearn_version": "1.5.2",
   "features": [
     "area_sqft",
     "bedrooms",
@@ -14,7 +14,7 @@
     "longitude"
   ],
   "mae": 0.01823455535630286,
-  "r2": -25.3381880731463,
+  "r2": -25.338188073146288,
   "train_samples": 4984,
   "test_samples": 1246
 }
