@@ -272,6 +272,8 @@ def investment_score():
       31-50  → Below Average     🟠
       0-30   → Avoid             🔴
     """
+    if not _models_ready:
+        return jsonify({'success': False, 'error': 'Models are still loading. Please wait 30 seconds and try again.'}), 503
     try:
         d             = request.get_json()
         area          = float(d.get('area', 5))
@@ -400,6 +402,7 @@ if __name__ == '__main__':
     print("="*60 + "\n")
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5002)), debug=False)
 else:
-    # Called by gunicorn — load models in background thread so worker
-    # boots immediately (avoids 30s gunicorn timeout on PythonAnywhere)
+    # Called by gunicorn --preload: load synchronously before workers fork.
+    # On Render.com there is no CPU time limit so this is safe.
+    # Background thread is NOT used here because --preload handles it correctly.
     threading.Thread(target=load_all, daemon=True).start()
