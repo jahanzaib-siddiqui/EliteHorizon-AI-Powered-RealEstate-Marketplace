@@ -221,7 +221,7 @@ export default function AIPricePrediction() {
 
   /* Check API health */
   useEffect(() => {
-    fetch(`${API_URL}/api/health`, { headers: { 'ngrok-skip-browser-warning': 'true' } })
+    fetch(`${API_URL}/api/health`, { headers: {  } })
       .then(r => r.json())
       .then(() => setApiStatus('ok'))
       .catch(() => setApiStatus('offline'));
@@ -262,7 +262,7 @@ export default function AIPricePrediction() {
 
       const res  = await fetch(`${API_URL}/api/predict`, {
         method : 'POST',
-        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+        headers: { 'Content-Type': 'application/json' },
         body   : JSON.stringify(body),
       });
       const data = await res.json();
@@ -275,7 +275,7 @@ export default function AIPricePrediction() {
         setStep(2);
       }
     } catch (e) {
-      setError('Could not connect to AI server. Please ensure the Flask API is running on port 5002.');
+      setError('Could not connect to AI server. Please try again in a moment.');
       setStep(2);
     }
   };
