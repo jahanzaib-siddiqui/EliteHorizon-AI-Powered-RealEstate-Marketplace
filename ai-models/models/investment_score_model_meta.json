@@ -1,6 +1,7 @@
 {
   "model_name": "investment_score_model",
   "algorithm": "Random Forest",
+  "sklearn_version": "1.2.2",
   "features": [
     "area_sqft",
     "bedrooms",
@@ -12,9 +13,8 @@
     "latitude",
     "longitude"
   ],
-  "mae": 0.3743992949651946,
-  "r2": 0.9313171570977117,
-  "train_samples": 5605,
-  "test_samples": 1402,
-  "formula": "IS = 0.4*RF + 0.35*Loc + 0.15*Demand + 0.10*Yield  (clamped 0-100)"
+  "mae": 0.01823455535630286,
+  "r2": -25.3381880731463,
+  "train_samples": 4984,
+  "test_samples": 1246
 }
