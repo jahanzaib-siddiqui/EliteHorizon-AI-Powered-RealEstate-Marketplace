@@ -11,18 +11,18 @@
     "latitude",
     "longitude"
   ],
-  "mae": 20127716.38695219,
-  "rmse": 62546811.174586,
-  "r2": 0.8915307538365386,
+  "mae": 18782215.120766934,
+  "rmse": 62068712.62601513,
+  "r2": 0.8931826618067168,
   "feature_importances": {
-    "area_sqft": 0.49256759881973267,
-    "city_encoded": 0.03587200865149498,
+    "area_sqft": 0.4555148780345917,
+    "city_encoded": 0.07326583564281464,
     "ptype_encoded": 0.0,
-    "location_score": 0.04436127841472626,
-    "price_per_sqft": 0.2572897970676422,
-    "demand_score": 0.05257060006260872,
-    "latitude": 0.05392850190401077,
-    "longitude": 0.0634102076292038
+    "location_score": 0.03695354983210564,
+    "price_per_sqft": 0.24880675971508026,
+    "demand_score": 0.06176654249429703,
+    "latitude": 0.07741820812225342,
+    "longitude": 0.046274274587631226
   },
   "train_samples": 1000,
   "test_samples": 251,
