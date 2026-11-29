@@ -221,7 +221,9 @@ export default function AIPricePrediction() {
 
   /* Check API health */
   useEffect(() => {
-    fetch(`${API_URL}/api/health`, { headers: {  } })
+    const hc = new AbortController();
+    setTimeout(() => hc.abort(), 10000);
+    fetch(`${API_URL}/api/health`, { signal: hc.signal })
       .then(r => r.json())
       .then(() => setApiStatus('ok'))
       .catch(() => setApiStatus('offline'));
@@ -260,11 +262,15 @@ export default function AIPricePrediction() {
         purpose      : purpose === 'buy' ? 'sale' : 'rent',
       };
 
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
       const res  = await fetch(`${API_URL}/api/predict`, {
         method : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body   : JSON.stringify(body),
+        signal : controller.signal,
       });
+      clearTimeout(timeout);
       const data = await res.json();
 
       if (data.success) {
@@ -275,7 +281,7 @@ export default function AIPricePrediction() {
         setStep(2);
       }
     } catch (e) {
-      setError('Could not connect to AI server. Please try again in a moment.');
+      setError('Could not connect to AI server. The server may be starting up — please try again in 30 seconds.');
       setStep(2);
     }
   };

@@ -294,9 +294,12 @@ export default function AreaHeatmap() {
         const cities = city === 'all'
           ? ['lahore', 'islamabad', 'karachi', 'multan', 'peshawar', 'sialkot', 'faisalabad']
           : [city];
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
         const responses = await Promise.all(
-          cities.map((c) => fetch(`${API_URL}/api/heatmap-data/${c}`, { headers: {  } }).then((r) => r.json()))
+          cities.map((c) => fetch(`${API_URL}/api/heatmap-data/${c}`, { signal: controller.signal }).then((r) => r.json()))
         );
+        clearTimeout(timeout);
         const failed = responses.find((r) => !r.success);
         if (failed) { setError(failed.error || 'Failed to load data'); return; }
 

@@ -123,7 +123,9 @@ export default function InvestmentScore() {
 
   // Check API health on mount
   useEffect(() => {
-    fetch(`${API_URL}/api/health`, { headers: {  } })
+    const hc = new AbortController();
+    setTimeout(() => hc.abort(), 10000);
+    fetch(`${API_URL}/api/health`, { signal: hc.signal })
       .then((res) => res.json())
       .then(() => setApiStatus('ok'))
       .catch(() => setApiStatus('offline'));
@@ -174,6 +176,8 @@ export default function InvestmentScore() {
     }
 
     try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
       const res = await fetch(`${API_URL}/api/investment-score`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -183,8 +187,10 @@ export default function InvestmentScore() {
           city,
           location_zone: locationZone,
           property_type: propType.subtype,
-        })
+        }),
+        signal: controller.signal,
       });
+      clearTimeout(timeout);
 
       const data = await res.json();
       if (data.success) {
@@ -196,7 +202,7 @@ export default function InvestmentScore() {
       }
     } catch (err) {
       console.error(err);
-      setError('Failed to connect to the prediction server. Please make sure the backend is running.');
+      setError('Could not connect to AI server. The server may be starting up — please try again in 30 seconds.');
       setStep(1);
     } finally {
       setLoading(false);
