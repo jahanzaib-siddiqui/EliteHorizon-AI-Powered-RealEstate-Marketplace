@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: elite-horizon-ai
+    runtime: docker
+    dockerfilePath: ./ai-models/Dockerfile
+    dockerContext: ./ai-models
+    plan: free
+    envVars:
+      - key: PORT
+        value: 10000
