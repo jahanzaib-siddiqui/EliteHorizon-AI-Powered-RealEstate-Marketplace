@@ -558,19 +558,20 @@
   position: relative;
 }
 
-/* Stack: gauge SVG + score number centered beneath arc */
+/* Stack: gauge SVG + score number placed cleanly below the meter arc */
 .is-gauge-stack {
   position: relative;
   width: 240px;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .is-score-center {
-  position: absolute;
-  /* Center horizontally, place bottom ~25px above SVG bottom */
-  left: 0;
-  right: 0;
-  bottom: 28px;
+  position: relative;
+  margin-top: -12px;
+  margin-bottom: 4px;
   text-align: center;
   pointer-events: none;
 }

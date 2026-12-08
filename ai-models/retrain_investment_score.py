@@ -107,9 +107,11 @@ df['price_per_sqft']  = df['price'] / df['area_sqft'].replace(0, np.nan)
 df['demand_score']    = df['location_score'] * df['city_encoded'].map(
     {0:1.0,1:1.3,2:1.2,3:0.9,4:0.9,5:0.8,6:0.88}).fillna(1.0)
 
-# Drop bad rows
+# Drop bad rows and clip extreme price outliers (2nd–98th percentile)
 df = df.dropna(subset=['price', 'area_sqft', 'latitude', 'longitude'])
-df = df[(df['price'] > 100000) & (df['area_sqft'] > 0)]
+df = df[(df['price'] > 100000) & (df['area_sqft'] > 0) & (df['area_sqft'] < 500000)]
+lo, hi = df['price'].quantile(0.02), df['price'].quantile(0.98)
+df = df[(df['price'] >= lo) & (df['price'] <= hi)]
 print(f"✅ Clean rows: {len(df)}")
 
 # ── Train Random Forest ───────────────────────────────────────────────────────

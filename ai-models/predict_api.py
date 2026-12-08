@@ -20,19 +20,63 @@ DATA_DIR   = os.path.join(os.path.dirname(__file__), 'data')
 # ── Loaded objects ──────────────────────────────────────────────────────────
 loaded_models = {}
 loaded_meta   = {}
+loaded_scalers = {}
 heatmap_cache = {}
 _models_ready = False   # True once load_all() completes
 
 # ── Encoding maps (must match train.py) ────────────────────────────────────
-LAHORE_ZONES = {
-    'dha':5,'gulberg':4,'bahria':4,'model town':4,
-    'garden town':3,'johar town':3,'cantt':3,'valencia':3,
-    'wapda town':2,'iqbal town':2,'faisal town':2,
+# Ordered per tier (Prime=5, Luxury=4, Mid-Tier=3, Budget=2) across all 7 cities
+CITY_TIER_ZONES = {
+    'lahore': {
+        'prime':  ['dha', 'model town', 'cantt', 'gulberg'],
+        'luxury': ['bahria', 'valencia', 'lake city', 'johar', 'wapda', 'askari'],
+        'mid':    ['paragon', 'eden', 'state life', 'allama iqbal', 'iqbal town', 'garden town', 'faisal town'],
+        'budget': ['township', 'green cap', 'samanabad'],
+    },
+    'islamabad': {
+        'prime':  ['f-6', 'f-7', 'e-7', 'blue area'],
+        'luxury': ['f-10', 'f-11', 'dha', 'bahria'],
+        'mid':    ['g-10', 'g-11', 'i-8', 'e-11', 'gulberg'],
+        'budget': ['i-10', 'g-13', 'i-14', 'soan', 'khanna'],
+    },
+    'karachi': {
+        'prime':  ['clifton', 'dha', 'phase 8', 'defence'],
+        'luxury': ['bahria', 'pechs', 'gulshan'],
+        'mid':    ['nazimabad', 'north karachi', 'garden', 'malir'],
+        'budget': ['korangi', 'orangi', 'surjani', 'scheme 33'],
+    },
+    'multan': {
+        'prime':  ['dha', 'cantt', 'royal orchard'],
+        'luxury': ['gulgasht', 'wapda', 'bosan'],
+        'mid':    ['new multan', 'model'],
+        'budget': ['mumtazabad', 'shah rukn'],
+    },
+    'peshawar': {
+        'prime':  ['hayatabad', 'cantt', 'askari'],
+        'luxury': ['university town', 'bahria', 'ring road'],
+        'mid':    ['gulbahar', 'dalazak', 'regi'],
+        'budget': ['kohat road', 'pajagi', 'chamkani'],
+    },
+    'sialkot': {
+        'prime':  ['cantt', 'gulshan', 'iqbal town'],
+        'luxury': ['satellite', 'green town', 'paris road'],
+        'mid':    ['sanda', 'wazirabad road', 'uggoki'],
+        'budget': [],
+    },
+    'faisalabad': {
+        'prime':  ['gulberg', 'canal road', 'dha'],
+        'luxury': ['madina town', 'peoples colony', 'jinnah'],
+        'mid':    ['susan road', 'millat road', 'd ground'],
+        'budget': ['ghulam muhammadabad', 'nazimabad', 'mansoorabad'],
+    },
 }
-ISLAMABAD_ZONES = {
-    'f-6':5,'f-7':5,'e-7':5,'f-8':4,'f-10':4,'f-11':4,
-    'e-11':4,'blue area':5,'dha':4,'g-10':3,'g-11':3,
-    'i-8':3,'g-13':2,'i-10':2,'i-14':1,
+CITY_MAP = {
+    'lahore': 0, 'islamabad': 1, 'karachi': 2,
+    'multan': 3, 'peshawar': 4, 'sialkot': 5, 'faisalabad': 6,
+}
+CITY_PREMIUM = {
+    'islamabad': 1.30, 'karachi': 1.20, 'lahore': 1.00,
+    'multan': 0.90, 'peshawar': 0.90, 'faisalabad': 0.88, 'sialkot': 0.80,
 }
 AREA_CONV  = {'marla':272.25,'kanal':5445.0,'sqft':1.0}
 PTYPE_MAP  = {
@@ -44,6 +88,11 @@ PTYPE_MAP  = {
 CITY_COORDS = {
     'lahore':     {'lat':31.5204,'lng':74.3587},
     'islamabad':  {'lat':33.6844,'lng':73.0479},
+    'karachi':    {'lat':24.8607,'lng':67.0011},
+    'multan':     {'lat':30.1575,'lng':71.5249},
+    'peshawar':   {'lat':34.0151,'lng':71.5249},
+    'sialkot':    {'lat':32.4945,'lng':74.5229},
+    'faisalabad': {'lat':31.4504,'lng':73.1350},
 }
 
 # ── City-level avg price_per_sqft ──────────────────────────────────────────
@@ -57,15 +106,15 @@ CITY_AVG_PPS = CITY_AVG_PPS_BUY
 # Category-specific averages for precise predictions
 AVG_PPS_MAP = {
     'homes': {
-        'buy':  {'lahore': 25000.0, 'islamabad': 32000.0},
-        'rent': {'lahore': 68.0,    'islamabad': 95.0}
+        'buy':  {'lahore': 25000.0, 'islamabad': 32000.0, 'karachi': 28000.0, 'multan': 18000.0, 'peshawar': 19000.0, 'faisalabad': 18000.0, 'sialkot': 17000.0},
+        'rent': {'lahore': 68.0,    'islamabad': 95.0,    'karachi': 80.0,    'multan': 48.0,    'peshawar': 50.0,    'faisalabad': 48.0,    'sialkot': 45.0}
     },
     'plots': {
-        'buy':  {'lahore': 5600.0,  'islamabad': 6400.0}
+        'buy':  {'lahore': 5600.0,  'islamabad': 6400.0,  'karachi': 6000.0,  'multan': 4200.0,  'peshawar': 4500.0,  'faisalabad': 4200.0,  'sialkot': 3800.0}
     },
     'commercial': {
-        'buy':  {'lahore': 44000.0, 'islamabad': 60000.0},
-        'rent': {'lahore': 122.0,   'islamabad': 238.0}
+        'buy':  {'lahore': 44000.0, 'islamabad': 60000.0, 'karachi': 52000.0, 'multan': 34000.0, 'peshawar': 36000.0, 'faisalabad': 34000.0, 'sialkot': 30000.0},
+        'rent': {'lahore': 122.0,   'islamabad': 238.0,   'karachi': 160.0,   'multan': 90.0,    'peshawar': 95.0,    'faisalabad': 90.0,    'sialkot': 85.0}
     }
 }
 
@@ -96,9 +145,16 @@ MIN_BUY_PKR  = 500_000  # Rs 5 Lac minimum (tiny plot)
 
 def get_location_score(location_zone, city):
     loc = str(location_zone).lower()
-    zones = LAHORE_ZONES if city.lower() == 'lahore' else ISLAMABAD_ZONES
-    for k, v in zones.items():
-        if k in loc: return v
+    c = str(city).lower()
+    tiers = CITY_TIER_ZONES.get(c, CITY_TIER_ZONES['lahore'])
+    if any(k in loc for k in tiers['prime']):
+        return 5
+    if any(k in loc for k in tiers['luxury']):
+        return 4
+    if any(k in loc for k in tiers['mid']):
+        return 3
+    if any(k in loc for k in tiers['budget']):
+        return 2
     return 2
 
 def fmt_pkr(v):
@@ -143,6 +199,13 @@ def load_all():
     combined = os.path.join(MODELS_DIR, 'all_models_meta.json')
     if os.path.exists(combined):
         loaded_meta.update(json.load(open(combined)))
+
+    scaler_path = os.path.join(MODELS_DIR, 'investment_score_scaler.pkl')
+    if os.path.exists(scaler_path):
+        try:
+            loaded_scalers['investment_score'] = joblib.load(scaler_path)
+        except Exception as e:
+            print(f"  ⚠️  investment_score_scaler failed to load: {e}")
 
     # Load heatmap cache
     hp = os.path.join(DATA_DIR, 'heatmap_data.json')
@@ -189,10 +252,10 @@ def predict():
         is_rent = purpose in ('rent', 'rental')
 
         area_sqft      = area * AREA_CONV.get(area_unit, 272.25)
-        city_enc       = 1 if city == 'islamabad' else 0
+        city_enc       = CITY_MAP.get(city, 0)
         ptype_enc      = PTYPE_MAP.get(property_type, 0)
         loc_score      = get_location_score(location_zone, city)
-        city_prem      = 1.3 if city == 'islamabad' else 1.0
+        city_prem      = CITY_PREMIUM.get(city, 1.0)
         demand_score   = loc_score * city_prem
 
         # Use RENT price-per-sqft for rental, BUY for sale — critical distinction
@@ -285,38 +348,51 @@ def investment_score():
         lng           = float(d.get('longitude', CITY_COORDS.get(city, CITY_COORDS['lahore'])['lng']))
 
         area_sqft     = area * AREA_CONV.get(area_unit, 272.25)
-        city_enc      = 1 if city == 'islamabad' else 0
+        city_enc      = CITY_MAP.get(city, 0)
         ptype_enc     = PTYPE_MAP.get(property_type, 0)
         loc_score     = get_location_score(location_zone, city)
-        city_prem     = 1.3 if city == 'islamabad' else 1.0
+        city_prem     = CITY_PREMIUM.get(city, 1.0)
         demand_score  = loc_score * city_prem
-        price_per_sqft = get_avg_pps(property_type, 'buy', city) * (loc_score / 3.0)
+        # Scale price/sqft by zone tier (Budget=0.95x, Mid=1.20x, Luxury=1.45x, Prime=1.70x)
+        price_per_sqft = get_avg_pps(property_type, 'buy', city) * (0.45 + loc_score * 0.25)
 
         if 'investment_score' in loaded_models:
             meta     = loaded_meta.get('investment_score', {})
-            features = meta.get('features', ['area_sqft','location_score','city_encoded',
-                                              'ptype_encoded','price_per_sqft','demand_score',
-                                              'latitude','longitude'])
+            features = meta.get('features', ['area_sqft', 'bedrooms', 'bathrooms',
+                                              'city_encoded', 'location_score',
+                                              'price_per_sqft', 'demand_score',
+                                              'latitude', 'longitude'])
             feat_map = {
-                'area_sqft': area_sqft, 'location_score': loc_score,
+                'area_sqft': area_sqft,
+                'bedrooms': int(d.get('bedrooms', 3)),
+                'bathrooms': int(d.get('bathrooms', 2)),
+                'location_score': loc_score,
                 'city_encoded': city_enc, 'ptype_encoded': ptype_enc,
                 'price_per_sqft': price_per_sqft, 'demand_score': demand_score,
                 'latitude': lat, 'longitude': lng,
             }
             vec      = np.array([[feat_map.get(f, 0) for f in features]])
-            rf_score = float(loaded_models['investment_score'].predict(vec)[0])
-            rf_score = float(np.clip(rf_score, 0, 100))
-        else:
-            rf_score = loc_score * 15.0  # fallback
+            raw_rf   = float(loaded_models['investment_score'].predict(vec)[0])
 
-        # ── Component scores ──────────────────────────────────────────────
-        location_score_100 = (loc_score / 5.0) * 100          # 0-100
-        demand_score_100   = min((demand_score / 6.5) * 100, 100)
-        # Yield proxy: higher location + Islamabad → better yield
-        est_yield_pct      = 4.0 + (loc_score - 1) * 0.8 + (1.0 if city == 'islamabad' else 0)
-        yield_score_100    = min(est_yield_pct * 10, 100)
-        # Market trend: islamabad > lahore; premium zones trend higher
-        market_score       = min(60 + loc_score * 6 + (10 if city == 'islamabad' else 0), 100)
+            # Recover real PKR predicted by RF (compensates for outlier-skewed MinMaxScaler)
+            scaler = loaded_scalers.get('investment_score')
+            if scaler is not None and hasattr(scaler, 'data_max_') and float(scaler.data_max_[0]) > 1e9:
+                dmin, dmax = float(scaler.data_min_[0]), float(scaler.data_max_[0])
+                rf_pkr = max((raw_rf / 100.0) * (dmax - dmin) + dmin, 1e6)
+                # Map log10(rf_pkr) across realistic PKR range (50 Lac .. 25 Cr) -> 25..96
+                rf_log_norm = ((math.log10(rf_pkr) - 6.7) / (8.4 - 6.7)) * 70.0 + 25.0
+                rf_score = float(np.clip(0.55 * rf_log_norm + 0.45 * (loc_score * 19.0), 18, 98))
+            else:
+                rf_score = float(np.clip(raw_rf, 0, 100))
+        else:
+            rf_score = loc_score * 18.0  # fallback
+
+        # ── Component scores (calibrated for Prime >80, Luxury 66-80, Mid 51-65, Budget <50) ──
+        location_score_100 = (loc_score / 5.0) * 100.0
+        demand_score_100   = min((demand_score / 5.8) * 100.0, 100.0)
+        est_yield_pct      = 3.2 + (loc_score - 1) * 1.15 + max(city_prem - 0.85, 0) * 1.4
+        yield_score_100    = min(24.0 + loc_score * 13.8 + (city_prem - 1.0) * 12.0, 98.0)
+        market_score       = min(22.0 + loc_score * 14.8 + (city_prem - 1.0) * 15.0, 98.0)
 
         # ── Composite formula ─────────────────────────────────────────────
         final_score = (
@@ -335,9 +411,17 @@ def investment_score():
         elif final_score >= 31: tier, verdict = 'below_average','Below Average 🟠'
         else:                   tier, verdict = 'avoid',        'Avoid 🔴'
 
-        # ── Comparable scores ─────────────────────────────────────────────
-        city_avg = 58.0 if city == 'islamabad' else 52.0
-        top_zone = 88.0 if city == 'islamabad' else 84.0
+        # ── Comparable scores per city ────────────────────────────────────
+        city_benchmarks = {
+            'islamabad':  (62.0, 91.0),
+            'karachi':    (60.0, 89.0),
+            'lahore':     (58.0, 88.0),
+            'multan':     (54.0, 84.0),
+            'peshawar':   (54.0, 84.0),
+            'faisalabad': (54.0, 84.0),
+            'sialkot':    (52.0, 82.0),
+        }
+        city_avg, top_zone = city_benchmarks.get(city, (56.0, 86.0))
 
         return jsonify({
             'success': True,
@@ -367,7 +451,7 @@ def investment_score():
             },
             'formula': 'IS = 0.40×RF + 0.25×Location + 0.15×Demand + 0.10×Yield + 0.10×Market',
             'model_info': {
-                'algorithm': 'Random Forest (300 trees)',
+                'algorithm': 'Random Forest (200 trees)',
                 'r2': loaded_meta.get('investment_score', {}).get('r2', 0),
                 'trained_on': loaded_meta.get('investment_score', {}).get('train_samples', 0),
             }

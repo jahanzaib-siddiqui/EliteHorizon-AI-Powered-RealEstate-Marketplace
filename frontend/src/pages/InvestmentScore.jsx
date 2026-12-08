@@ -53,9 +53,14 @@ const ALL_CITIES = [
 ];
 
 function ScoreGauge({ score, tier }) {
+  const clamped = Math.min(100, Math.max(0, Number(score) || 0));
   const radius = 90;
   const circumference = Math.PI * radius;
-  const strokeDashoffset = circumference - (score / 100) * circumference;
+  const strokeDashoffset = circumference - (clamped / 100) * circumference;
+
+  const angle = Math.PI * (1 - clamped / 100);
+  const tipX = 120 + radius * Math.cos(angle);
+  const tipY = 116 - radius * Math.sin(angle);
 
   const tierColor = {
     prime: '#10b981',
@@ -67,10 +72,10 @@ function ScoreGauge({ score, tier }) {
 
   return (
     <div className="is-gauge-wrapper">
-      <svg width="240" height="150" viewBox="0 0 240 150" style={{ display: 'block', margin: '0 auto' }}>
+      <svg width="240" height="136" viewBox="0 0 240 136" style={{ display: 'block', margin: '0 auto' }}>
         {/* Track arc */}
         <path
-          d="M 30 130 A 90 90 0 0 1 210 130"
+          d="M 30 116 A 90 90 0 0 1 210 116"
           fill="none"
           stroke="rgba(255,255,255,0.15)"
           strokeWidth="14"
@@ -78,21 +83,22 @@ function ScoreGauge({ score, tier }) {
         />
         {/* Score arc */}
         <path
-          d="M 30 130 A 90 90 0 0 1 210 130"
+          d="M 30 116 A 90 90 0 0 1 210 116"
           fill="none"
           stroke={tierColor}
           strokeWidth="14"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
-          style={{ transition: 'stroke-dashoffset 1.5s ease-out' }}
         />
+        {/* Endpoint indicator dot on the arc */}
+        {clamped > 0 && (
+          <circle cx={tipX} cy={tipY} r="6" fill="#ffffff" stroke={tierColor} strokeWidth="3" />
+        )}
         {/* 0 label */}
-        <text x="22" y="148" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.5)" textAnchor="middle">0</text>
+        <text x="30" y="133" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.55)" textAnchor="middle">0</text>
         {/* 100 label */}
-        <text x="218" y="148" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.5)" textAnchor="middle">100</text>
-        {/* Tier color dot in center */}
-        <circle cx="120" cy="108" r="5" fill={tierColor} opacity="0.8" />
+        <text x="210" y="133" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.55)" textAnchor="middle">100</text>
       </svg>
     </div>
   );
@@ -412,7 +418,7 @@ export default function InvestmentScore() {
                 <div className="is-score-card">
                   {/* Gauge + number stacked in a relative wrapper */}
                   <div className="is-gauge-stack">
-                    <ScoreGauge score={result.score} tier={result.tier} />
+                    <ScoreGauge score={displayScore} tier={result.tier} />
                     <div className="is-score-center">
                       <div className="is-score-number">{Math.round(displayScore)}</div>
                       <span className="is-score-max">out of 100</span>
