@@ -411,47 +411,159 @@ export default function AIPricePrediction() {
 
   const STEP_LABELS = ['Property Type', 'Property Details', 'AI Processing', 'Results'];
 
+  const maxAreaForUnit = areaUnit === 'marla' ? 15 : areaUnit === 'kanal' ? 5 : null;
+
+  const handleAreaChange = (val) => {
+    if (val === '') {
+      setArea('');
+      return;
+    }
+    const num = parseFloat(val);
+    if (isNaN(num)) return;
+    if (num < 0) {
+      setArea('1');
+      return;
+    }
+    if (maxAreaForUnit !== null && num > maxAreaForUnit) {
+      setArea(String(maxAreaForUnit));
+      return;
+    }
+    setArea(val);
+  };
+
+  const handleUnitChange = (nextUnit) => {
+    setAreaUnit(nextUnit);
+    const nextMax = nextUnit === 'marla' ? 15 : nextUnit === 'kanal' ? 5 : null;
+    if (nextMax !== null && area !== '') {
+      const num = parseFloat(area);
+      if (!isNaN(num) && num > nextMax) {
+        setArea(String(nextMax));
+      }
+    }
+  };
+
   const canGoNext = () => {
     if (step === 1) return !!propType;
-    if (step === 2) return !!area && !!locationZone;
+    if (step === 2) {
+      const a = parseFloat(area);
+      if (!area || isNaN(a) || a <= 0 || !locationZone) return false;
+      if (areaUnit === 'marla' && a > 15) return false;
+      if (areaUnit === 'kanal' && a > 5) return false;
+      return true;
+    }
     return true;
   };
 
-  /* ── Bedroom sanity check ────────────────────────────────────────────────
-     Thresholds: >6 beds in ≤5 marla | >8 beds in ≤10 marla | >12 beds in ≤1 kanal */
+  const formatAreaLabel = (marlas) => {
+    if (areaUnit === 'kanal') {
+      const k = Math.round((marlas / 20) * 10) / 10;
+      return `${k} kanal`;
+    }
+    const m = Math.round(marlas * 10) / 10;
+    return `${m} marla`;
+  };
+
+  /* ── Bedroom sanity check (exceeding max & below min per Marla / Kanal) ── */
   const getBedroomWarning = () => {
     if (['plot', 'commercial'].includes(propType?.key)) return null;
     const AREA_C = { marla: 272.25, kanal: 5445.0, sqft: 1.0 };
-    const sqft   = parseFloat(area) * (AREA_C[areaUnit] || 272.25);
+    const rawArea = parseFloat(area);
+    if (!area || isNaN(rawArea) || rawArea <= 0) return null;
+    const sqft   = rawArea * (AREA_C[areaUnit] || 272.25);
     const marlas = sqft / 272.25;
-    const m = Math.round(marlas * 10) / 10;   // display as marla always
-    if (marlas <= 5  && bedrooms > 6)  return `⚠️ ${bedrooms} bedrooms in ${m} marla is not practical — model accuracy may be affected.`;
-    if (marlas <= 10 && bedrooms > 8)  return `⚠️ ${bedrooms} bedrooms in ${m} marla is not practical — model accuracy may be affected.`;
-    if (marlas <= 20 && bedrooms > 12) return `⚠️ ${bedrooms} bedrooms in ${m} marla is not practical — model accuracy may be affected.`;
+    const sizeLabel = formatAreaLabel(marlas);
+
+    if (marlas <= 5) {
+      if (bedrooms > 6) return `⚠️ ${bedrooms} bedrooms in ${sizeLabel} exceeds practical limit (max ~6) — model accuracy may be affected.`;
+      if (marlas >= 3 && bedrooms < 2) return `⚠️ Only ${bedrooms} bedroom in ${sizeLabel} is below typical minimum (at least 2 expected) — model accuracy may be affected.`;
+      return null;
+    }
+    if (marlas <= 10) {
+      if (bedrooms > 8) return `⚠️ ${bedrooms} bedrooms in ${sizeLabel} exceeds practical limit (max ~8) — model accuracy may be affected.`;
+      if (bedrooms < 3) return `⚠️ Only ${bedrooms} bedroom${bedrooms > 1 ? 's' : ''} in ${sizeLabel} is below typical minimum (at least 3 expected) — model accuracy may be affected.`;
+      return null;
+    }
+    if (marlas < 20) {
+      if (bedrooms > 10) return `⚠️ ${bedrooms} bedrooms in ${sizeLabel} exceeds practical limit (max ~10) — model accuracy may be affected.`;
+      if (bedrooms < 3) return `⚠️ Only ${bedrooms} bedroom${bedrooms > 1 ? 's' : ''} in ${sizeLabel} is below typical minimum (at least 3 expected) — model accuracy may be affected.`;
+      return null;
+    }
+    if (marlas < 30) {
+      if (bedrooms > 12) return `⚠️ ${bedrooms} bedrooms in ${sizeLabel} exceeds practical limit (max ~12) — model accuracy may be affected.`;
+      if (bedrooms < 4) return `⚠️ Only ${bedrooms} bedroom${bedrooms > 1 ? 's' : ''} in ${sizeLabel} is below typical minimum (at least 4 expected) — model accuracy may be affected.`;
+      return null;
+    }
+    // 1.5 to 5 Kanal
+    const kanalCount = marlas / 20;
+    const maxBeds = Math.min(20, Math.round(12 + (kanalCount - 1) * 3));
+    const minBeds = Math.min(8, 4 + Math.floor(kanalCount - 1));
+    if (bedrooms > maxBeds) return `⚠️ ${bedrooms} bedrooms in ${sizeLabel} exceeds practical limit (max ~${maxBeds}) — model accuracy may be affected.`;
+    if (bedrooms < minBeds) return `⚠️ Only ${bedrooms} bedroom${bedrooms > 1 ? 's' : ''} in ${sizeLabel} is below typical minimum (at least ${minBeds} expected) — model accuracy may be affected.`;
     return null;
   };
 
-  /* ── Bathroom / Washroom sanity check ───────────────────────────────────
-     Residential: >4 baths in ≤5 marla | >8 in ≤10 marla | >12 in ≤1 kanal
-     Commercial:  >2 washrooms in ≤5 marla | >4 in ≤10 marla | >6 in ≤1 kanal */
+  /* ── Bathroom / Washroom sanity check (exceeding max & below min per Marla / Kanal) ── */
   const getBathroomWarning = () => {
     if (['plot'].includes(propType?.key)) return null;
     const AREA_C = { marla: 272.25, kanal: 5445.0, sqft: 1.0 };
-    const sqft   = parseFloat(area) * (AREA_C[areaUnit] || 272.25);
+    const rawArea = parseFloat(area);
+    if (!area || isNaN(rawArea) || rawArea <= 0) return null;
+    const sqft   = rawArea * (AREA_C[areaUnit] || 272.25);
     const marlas = sqft / 272.25;
-    const m = Math.round(marlas * 10) / 10;
+    const sizeLabel = formatAreaLabel(marlas);
 
     if (propType?.key === 'commercial') {
-      // Commercial — stricter limits, use "washrooms"
-      if (marlas <= 5  && bathrooms > 2) return `⚠️ ${bathrooms} washrooms in ${m} marla is not practical — model accuracy may be affected.`;
-      if (marlas <= 10 && bathrooms > 4) return `⚠️ ${bathrooms} washrooms in ${m} marla is not practical — model accuracy may be affected.`;
-      if (marlas <= 20 && bathrooms > 6) return `⚠️ ${bathrooms} washrooms in ${m} marla is not practical — model accuracy may be affected.`;
-    } else {
-      // Residential — use "bathrooms"
-      if (marlas <= 5  && bathrooms > 4)  return `⚠️ ${bathrooms} bathrooms in ${m} marla is not practical — model accuracy may be affected.`;
-      if (marlas <= 10 && bathrooms > 8)  return `⚠️ ${bathrooms} bathrooms in ${m} marla is not practical — model accuracy may be affected.`;
-      if (marlas <= 20 && bathrooms > 12) return `⚠️ ${bathrooms} bathrooms in ${m} marla is not practical — model accuracy may be affected.`;
+      if (marlas <= 5) {
+        if (bathrooms > 2) return `⚠️ ${bathrooms} washrooms in ${sizeLabel} exceeds practical limit (max ~2) — model accuracy may be affected.`;
+        return null;
+      }
+      if (marlas <= 10) {
+        if (bathrooms > 4) return `⚠️ ${bathrooms} washrooms in ${sizeLabel} exceeds practical limit (max ~4) — model accuracy may be affected.`;
+        return null;
+      }
+      if (marlas < 20) {
+        if (bathrooms > 5) return `⚠️ ${bathrooms} washrooms in ${sizeLabel} exceeds practical limit (max ~5) — model accuracy may be affected.`;
+        if (bathrooms < 2) return `⚠️ Only ${bathrooms} washroom in ${sizeLabel} is below typical minimum (at least 2 expected) — model accuracy may be affected.`;
+        return null;
+      }
+      if (marlas < 30) {
+        if (bathrooms > 6) return `⚠️ ${bathrooms} washrooms in ${sizeLabel} exceeds practical limit (max ~6) — model accuracy may be affected.`;
+        if (bathrooms < 2) return `⚠️ Only ${bathrooms} washroom in ${sizeLabel} is below typical minimum (at least 2 expected) — model accuracy may be affected.`;
+        return null;
+      }
+      const kanalCount = marlas / 20;
+      const maxWash = Math.min(16, Math.round(6 + (kanalCount - 1) * 2));
+      const minWash = Math.min(4, 2 + Math.floor(kanalCount - 1));
+      if (bathrooms > maxWash) return `⚠️ ${bathrooms} washrooms in ${sizeLabel} exceeds practical limit (max ~${maxWash}) — model accuracy may be affected.`;
+      if (bathrooms < minWash) return `⚠️ Only ${bathrooms} washroom${bathrooms > 1 ? 's' : ''} in ${sizeLabel} is below typical minimum (at least ${minWash} expected) — model accuracy may be affected.`;
+      return null;
     }
+
+    // Residential — bathrooms
+    if (marlas <= 5) {
+      if (bathrooms > 4) return `⚠️ ${bathrooms} bathrooms in ${sizeLabel} exceeds practical limit (max ~4) — model accuracy may be affected.`;
+      return null;
+    }
+    if (marlas <= 10) {
+      if (bathrooms > 8) return `⚠️ ${bathrooms} bathrooms in ${sizeLabel} exceeds practical limit (max ~8) — model accuracy may be affected.`;
+      if (bathrooms < 2) return `⚠️ Only ${bathrooms} bathroom in ${sizeLabel} is below typical minimum (at least 2 expected) — model accuracy may be affected.`;
+      return null;
+    }
+    if (marlas < 20) {
+      if (bathrooms > 10) return `⚠️ ${bathrooms} bathrooms in ${sizeLabel} exceeds practical limit (max ~10) — model accuracy may be affected.`;
+      if (bathrooms < 2) return `⚠️ Only ${bathrooms} bathroom in ${sizeLabel} is below typical minimum (at least 2 expected) — model accuracy may be affected.`;
+      return null;
+    }
+    if (marlas < 30) {
+      if (bathrooms > 12) return `⚠️ ${bathrooms} bathrooms in ${sizeLabel} exceeds practical limit (max ~12) — model accuracy may be affected.`;
+      if (bathrooms < 2) return `⚠️ Only ${bathrooms} bathroom in ${sizeLabel} is below typical minimum (at least 2 expected) — model accuracy may be affected.`;
+      return null;
+    }
+    const kanalCount = marlas / 20;
+    const maxBaths = Math.min(18, Math.round(12 + (kanalCount - 1) * 2));
+    const minBaths = Math.min(5, 2 + Math.floor(kanalCount - 1));
+    if (bathrooms > maxBaths) return `⚠️ ${bathrooms} bathrooms in ${sizeLabel} exceeds practical limit (max ~${maxBaths}) — model accuracy may be affected.`;
+    if (bathrooms < minBaths) return `⚠️ Only ${bathrooms} bathroom${bathrooms > 1 ? 's' : ''} in ${sizeLabel} is below typical minimum (at least ${minBaths} expected) — model accuracy may be affected.`;
     return null;
   };
 
@@ -756,17 +868,25 @@ export default function AIPricePrediction() {
 
                 {/* Area */}
                 <div className="ai-field">
-                  <label>📐 Property Area</label>
+                  <label>
+                    📐 Property Area
+                    {maxAreaForUnit && (
+                      <span style={{ fontWeight: 500, fontSize: '0.76rem', color: '#64748b', marginLeft: '6px' }}>
+                        (Max {maxAreaForUnit} {areaUnit === 'marla' ? 'Marla' : 'Kanal'})
+                      </span>
+                    )}
+                  </label>
                   <div className="ai-field-input-row">
                     <input
                       className="ai-input"
                       type="number"
-                      placeholder={areaUnit === 'marla' ? 'e.g. 10' : areaUnit === 'kanal' ? 'e.g. 1' : 'e.g. 2000'}
+                      placeholder={areaUnit === 'marla' ? 'e.g. 5 (max 15)' : areaUnit === 'kanal' ? 'e.g. 1 (max 5)' : 'e.g. 2000'}
                       value={area}
-                      onChange={e => setArea(e.target.value)}
+                      onChange={e => handleAreaChange(e.target.value)}
                       min="1"
+                      max={maxAreaForUnit ?? undefined}
                     />
-                    <select className="ai-input-unit" value={areaUnit} onChange={e => setAreaUnit(e.target.value)}>
+                    <select className="ai-input-unit" value={areaUnit} onChange={e => handleUnitChange(e.target.value)}>
                       <option value="marla">Marla</option>
                       <option value="kanal">Kanal</option>
                       <option value="sqft">Sq. Ft.</option>
@@ -781,7 +901,7 @@ export default function AIPricePrediction() {
                     <div className="ai-count-selector">
                       <button className="ai-count-btn" onClick={() => setBedrooms(Math.max(1, bedrooms - 1))}>−</button>
                       <span className="ai-count-val">{bedrooms}</span>
-                      <button className="ai-count-btn" onClick={() => setBedrooms(Math.min(12, bedrooms + 1))}>+</button>
+                      <button className="ai-count-btn" onClick={() => setBedrooms(Math.min(20, bedrooms + 1))}>+</button>
                     </div>
                     {/* Red live warning — same thresholds as Step 4 results */}
                     {bedroomWarning && (
@@ -803,7 +923,7 @@ export default function AIPricePrediction() {
                     <div className="ai-count-selector">
                       <button className="ai-count-btn" onClick={() => setBathrooms(Math.max(1, bathrooms - 1))}>−</button>
                       <span className="ai-count-val">{bathrooms}</span>
-                      <button className="ai-count-btn" onClick={() => setBathrooms(Math.min(10, bathrooms + 1))}>+</button>
+                      <button className="ai-count-btn" onClick={() => setBathrooms(Math.min(18, bathrooms + 1))}>+</button>
                     </div>
                     {/* Red live warning for bathrooms / washrooms */}
                     {bathroomWarning && (
@@ -958,7 +1078,7 @@ export default function AIPricePrediction() {
                       { label: `🏙️ ${city}`, },
                       { label: `📍 ${locationZone}`, },
                       !['plot','commercial'].includes(propType?.key) && { label: `🛏️ ${bedrooms} Beds`, },
-                      propType?.key !== 'plot' && { label: `🚿 ${bathrooms} Baths`, },
+                      propType?.key !== 'plot' && { label: `🚿 ${bathrooms} ${propType?.key === 'commercial' ? 'Washrooms' : 'Baths'}`, },
                     ].filter(Boolean).map((t, i) => (
                       <span key={i} style={{
                         background:'rgba(255,255,255,0.1)', border:'1px solid rgba(255,255,255,0.15)',
@@ -1012,13 +1132,6 @@ export default function AIPricePrediction() {
                           <div className="ai-r2-fill" style={{ width: `${r2Pct}%` }} />
                         </div>
                       </div>
-                    </div>
-                    <div className="ai-model-stat-row">
-                      <div className="ai-model-stat-label">
-                        Avg Error (MAE)
-                        <small>Mean Absolute Error</small>
-                      </div>
-                      <div className="ai-model-stat-val">{fmtPKR(modelStats.mae)}</div>
                     </div>
                     <div className="ai-model-stat-row">
                       <div className="ai-model-stat-label">
