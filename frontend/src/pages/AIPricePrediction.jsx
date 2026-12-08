@@ -513,29 +513,33 @@ export default function AIPricePrediction() {
     const sizeLabel = formatAreaLabel(marlas);
 
     if (propType?.key === 'commercial') {
+      const belowText = (minReq) =>
+        `${bathrooms === 0 ? '⚠️ 0 washrooms' : `⚠️ Only ${bathrooms} washroom${bathrooms > 1 ? 's' : ''}`} in ${sizeLabel} is below typical minimum (at least ${minReq} expected) — model accuracy may be affected.`;
+
       if (marlas <= 5) {
         if (bathrooms > 2) return `⚠️ ${bathrooms} washrooms in ${sizeLabel} exceeds practical limit (max ~2) — model accuracy may be affected.`;
         return null;
       }
       if (marlas <= 10) {
         if (bathrooms > 4) return `⚠️ ${bathrooms} washrooms in ${sizeLabel} exceeds practical limit (max ~4) — model accuracy may be affected.`;
+        if (bathrooms < 1) return belowText(1);
         return null;
       }
       if (marlas < 20) {
         if (bathrooms > 5) return `⚠️ ${bathrooms} washrooms in ${sizeLabel} exceeds practical limit (max ~5) — model accuracy may be affected.`;
-        if (bathrooms < 2) return `⚠️ Only ${bathrooms} washroom in ${sizeLabel} is below typical minimum (at least 2 expected) — model accuracy may be affected.`;
+        if (bathrooms < 2) return belowText(2);
         return null;
       }
       if (marlas < 30) {
         if (bathrooms > 6) return `⚠️ ${bathrooms} washrooms in ${sizeLabel} exceeds practical limit (max ~6) — model accuracy may be affected.`;
-        if (bathrooms < 2) return `⚠️ Only ${bathrooms} washroom in ${sizeLabel} is below typical minimum (at least 2 expected) — model accuracy may be affected.`;
+        if (bathrooms < 2) return belowText(2);
         return null;
       }
       const kanalCount = marlas / 20;
       const maxWash = Math.min(16, Math.round(6 + (kanalCount - 1) * 2));
-      const minWash = Math.min(4, 2 + Math.floor(kanalCount - 1));
+      const minWash = Math.min(5, 2 + Math.floor(kanalCount - 1));
       if (bathrooms > maxWash) return `⚠️ ${bathrooms} washrooms in ${sizeLabel} exceeds practical limit (max ~${maxWash}) — model accuracy may be affected.`;
-      if (bathrooms < minWash) return `⚠️ Only ${bathrooms} washroom${bathrooms > 1 ? 's' : ''} in ${sizeLabel} is below typical minimum (at least ${minWash} expected) — model accuracy may be affected.`;
+      if (bathrooms < minWash) return belowText(minWash);
       return null;
     }
 
@@ -797,6 +801,12 @@ export default function AIPricePrediction() {
                       setPropType(pt);
                       // Plots & commercial cannot be rented — auto-reset to buy
                       if (!pt.canRent) setPurpose('buy');
+                      // Commercial washrooms start at 0; residential bathrooms at least 1
+                      if (pt.key === 'commercial') {
+                        setBathrooms(0);
+                      } else if (pt.key === 'house') {
+                        setBathrooms(prev => Math.max(1, prev));
+                      }
                     }}
                   >
                     <div className="ai-type-check"><FaCheckCircle /></div>
@@ -926,7 +936,12 @@ export default function AIPricePrediction() {
                   <div className="ai-field">
                     <label>{propType?.key === 'commercial' ? '🚽 Washrooms' : '🚿 Bathrooms'}</label>
                     <div className="ai-count-selector">
-                      <button className="ai-count-btn" onClick={() => setBathrooms(Math.max(1, bathrooms - 1))}>−</button>
+                      <button
+                        className="ai-count-btn"
+                        onClick={() => setBathrooms(Math.max(propType?.key === 'commercial' ? 0 : 1, bathrooms - 1))}
+                      >
+                        −
+                      </button>
                       <span className="ai-count-val">{bathrooms}</span>
                       <button className="ai-count-btn" onClick={() => setBathrooms(Math.min(18, bathrooms + 1))}>+</button>
                     </div>
