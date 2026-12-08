@@ -35,6 +35,105 @@ const PESHAWAR_ZONES   = ['Hayatabad', 'Cantt', 'University Town', 'Bahria Town'
 const SIALKOT_ZONES    = ['Cantt', 'Iqbal Town', 'Gulshan Colony', 'Satellite Town', 'Green Town', 'Paris Road', 'Other'];
 const FAISALABAD_ZONES = ['Gulberg', 'Canal Road', 'Madina Town', 'Peoples Colony', 'Jinnah Town', 'DHA Faisalabad', 'Susan Road', 'Millat Road', 'Other'];
 
+/* ── City & Zone spatial/tier metadata (aligned with train.py) ── */
+const CITY_META = {
+  lahore:     { lat: 31.5204, lng: 74.3587, premium: 1.00 },
+  islamabad:  { lat: 33.6844, lng: 73.0479, premium: 1.30 },
+  karachi:    { lat: 24.8607, lng: 67.0011, premium: 1.20 },
+  multan:     { lat: 30.1575, lng: 71.5249, premium: 0.90 },
+  peshawar:   { lat: 34.0151, lng: 71.5249, premium: 0.90 },
+  sialkot:    { lat: 32.4945, lng: 74.5229, premium: 0.80 },
+  faisalabad: { lat: 31.4504, lng: 73.1350, premium: 0.88 },
+};
+
+const ZONE_META = {
+  lahore: {
+    'dha':         { score: 5, lat: 31.4718, lng: 74.4087 },
+    'gulberg':     { score: 4, lat: 31.5102, lng: 74.3441 },
+    'bahria':      { score: 4, lat: 31.3679, lng: 74.1816 },
+    'model town':  { score: 4, lat: 31.4839, lng: 74.3239 },
+    'garden town': { score: 3, lat: 31.5008, lng: 74.3220 },
+    'johar town':  { score: 3, lat: 31.4697, lng: 74.2728 },
+    'cantt':       { score: 3, lat: 31.5295, lng: 74.3833 },
+    'valencia':    { score: 3, lat: 31.4046, lng: 74.2528 },
+    'wapda town':  { score: 2, lat: 31.4347, lng: 74.2654 },
+    'faisal town': { score: 2, lat: 31.4793, lng: 74.3056 },
+  },
+  islamabad: {
+    'f-7':       { score: 5, lat: 33.7215, lng: 73.0561 },
+    'f-6':       { score: 5, lat: 33.7294, lng: 73.0764 },
+    'e-7':       { score: 5, lat: 33.7330, lng: 73.0432 },
+    'blue area': { score: 5, lat: 33.7077, lng: 73.0501 },
+    'f-10':      { score: 4, lat: 33.6946, lng: 73.0125 },
+    'f-11':      { score: 4, lat: 33.6841, lng: 72.9888 },
+    'dha':       { score: 4, lat: 33.5351, lng: 73.1636 },
+    'bahria':    { score: 4, lat: 33.6852, lng: 73.2141 },
+    'g-10':      { score: 3, lat: 33.6792, lng: 73.0156 },
+    'i-8':       { score: 3, lat: 33.6684, lng: 73.0748 },
+    'g-13':      { score: 2, lat: 33.6502, lng: 72.9660 },
+  },
+  karachi: {
+    'clifton':         { score: 5, lat: 24.8138, lng: 67.0299 },
+    'dha':             { score: 5, lat: 24.8043, lng: 67.0645 },
+    'pechs':           { score: 4, lat: 24.8719, lng: 67.0598 },
+    'bahria':          { score: 4, lat: 25.0085, lng: 67.3266 },
+    'gulshan':         { score: 3, lat: 24.9204, lng: 67.0944 },
+    'north nazimabad': { score: 3, lat: 24.9372, lng: 67.0422 },
+    'korangi':         { score: 2, lat: 24.8387, lng: 67.1209 },
+    'scheme 33':       { score: 2, lat: 24.9570, lng: 67.1476 },
+  },
+  multan: {
+    'dha':        { score: 5, lat: 30.2518, lng: 71.5096 },
+    'cantt':      { score: 4, lat: 30.1904, lng: 71.4480 },
+    'gulgasht':   { score: 3, lat: 30.2191, lng: 71.4744 },
+    'wapda town': { score: 3, lat: 30.2464, lng: 71.4910 },
+    'bosan':      { score: 2, lat: 30.2400, lng: 71.4820 },
+    'new multan': { score: 2, lat: 30.2036, lng: 71.5067 },
+    'mumtazabad': { score: 2, lat: 30.1652, lng: 71.4712 },
+  },
+  peshawar: {
+    'hayatabad':       { score: 5, lat: 33.9729, lng: 71.4408 },
+    'cantt':           { score: 4, lat: 34.0005, lng: 71.5407 },
+    'university town': { score: 4, lat: 33.9985, lng: 71.4912 },
+    'bahria':          { score: 4, lat: 33.9225, lng: 71.6085 },
+    'askari':          { score: 3, lat: 34.0061, lng: 71.5194 },
+    'gulbahar':        { score: 2, lat: 34.0052, lng: 71.5847 },
+    'ring road':       { score: 2, lat: 33.9690, lng: 71.5470 },
+    'kohat road':      { score: 2, lat: 33.9522, lng: 71.5396 },
+  },
+  sialkot: {
+    'cantt':      { score: 4, lat: 32.5170, lng: 74.5446 },
+    'iqbal town': { score: 3, lat: 32.4902, lng: 74.5278 },
+    'satellite':  { score: 3, lat: 32.5021, lng: 74.5528 },
+    'paris road': { score: 3, lat: 32.4955, lng: 74.5315 },
+    'gulshan':    { score: 2, lat: 32.4872, lng: 74.5130 },
+    'green town': { score: 2, lat: 32.4785, lng: 74.5188 },
+  },
+  faisalabad: {
+    'dha':            { score: 5, lat: 31.4952, lng: 73.1731 },
+    'gulberg':        { score: 4, lat: 31.4184, lng: 73.0762 },
+    'canal road':     { score: 4, lat: 31.4342, lng: 73.1219 },
+    'madina town':    { score: 3, lat: 31.4258, lng: 73.1160 },
+    'peoples colony': { score: 3, lat: 31.4095, lng: 73.1088 },
+    'jinnah town':    { score: 3, lat: 31.4310, lng: 73.0630 },
+    'susan road':     { score: 2, lat: 31.4220, lng: 73.1177 },
+    'millat road':    { score: 2, lat: 31.4525, lng: 73.0987 },
+  },
+};
+
+const getZoneDetails = (cityName, zoneName) => {
+  const cKey = (cityName || 'lahore').toLowerCase();
+  const zLow = (zoneName || '').toLowerCase();
+  const cityInfo = CITY_META[cKey] || CITY_META.lahore;
+  const zMap = ZONE_META[cKey] || {};
+  for (const [k, info] of Object.entries(zMap)) {
+    if (zLow.includes(k)) {
+      return { score: info.score, lat: info.lat, lng: info.lng, premium: cityInfo.premium };
+    }
+  }
+  return { score: 2, lat: cityInfo.lat, lng: cityInfo.lng, premium: cityInfo.premium };
+};
+
 /* ── Edu Accordion data ── */
 const EDU_ITEMS = [
   {
@@ -359,25 +458,106 @@ export default function AIPricePrediction() {
   const bedroomWarning  = (step === 2 || step === 4) ? getBedroomWarning()  : null;
   const bathroomWarning = (step === 2 || step === 4) ? getBathroomWarning() : null;
 
-  /* Feature importance display */
-  const fiDisplay = prediction?.feature_importances
-    ? Object.entries(prediction.feature_importances)
-        .sort((a, b) => b[1] - a[1])
-        .map(([k, v]) => ({
-          name: {
-            area_sqft     : 'Area (sqft)',
-            location_score: 'Location Zone',
-            ptype_encoded : 'Property Type',
-            bedrooms      : 'Bedrooms',
-            bathrooms     : 'Bathrooms',
-            city_encoded  : 'City',
-          }[k] || k,
-          pct: Math.round(v * 100),
-        }))
-    : [];
-
   const modelStats = prediction?.model_stats || {};
   const r2Pct = modelStats.r2 ? Math.round(modelStats.r2 * 100) : 0;
+
+  /* Dynamic confidence position: exact (raw - low) / (high - low) inside [0..100] */
+  const rawPrice = prediction?.prediction?.raw || 0;
+  const lowEst   = prediction?.prediction?.low || 0;
+  const highEst  = prediction?.prediction?.high || 0;
+  const confPosPct = (highEst > lowEst && rawPrice > 0)
+    ? Math.min(100, Math.max(0, Math.round(((rawPrice - lowEst) / (highEst - lowEst)) * 100)))
+    : (r2Pct || 50);
+
+  /* Feature importance display — exclude ptype_encoded & adapt to given inputs */
+  const fiDisplay = (() => {
+    if (!prediction?.feature_importances) return [];
+    const AREA_C = { marla: 272.25, kanal: 5445.0, sqft: 1.0 };
+    const areaSqft = prediction?.inputs_used?.area_sqft || ((parseFloat(area) || 5) * (AREA_C[areaUnit] || 272.25));
+    const zoneInfo = getZoneDetails(city, locationZone);
+    const locScore = zoneInfo.score;
+    const demandScore = +(locScore * zoneInfo.premium).toFixed(2);
+    const pps = areaSqft > 0 && rawPrice > 0 ? Math.round(rawPrice / areaSqft) : 0;
+
+    // Subtle per-property sensitivity around trained XGBoost base weights
+    const areaFactor   = Math.min(1.25, Math.max(0.85, 0.90 + Math.log10(Math.max(areaSqft, 250) / 1361) * 0.25));
+    const ppsFactor    = Math.min(1.22, Math.max(0.85, 0.90 + (locScore - 2) * 0.08));
+    const locFactor    = Math.min(1.30, Math.max(0.80, 0.80 + (locScore - 1) * 0.12));
+    const demandFactor = Math.min(1.28, Math.max(0.82, 0.82 + (demandScore / 6.5) * 0.45));
+    const cityFactor   = Math.min(1.25, Math.max(0.85, 0.85 + (zoneInfo.premium - 0.8) * 0.70));
+    const latOffset    = Math.abs(zoneInfo.lat - (CITY_META[city.toLowerCase()]?.lat || zoneInfo.lat));
+    const lngOffset    = Math.abs(zoneInfo.lng - (CITY_META[city.toLowerCase()]?.lng || zoneInfo.lng));
+    const geoFactor    = Math.min(1.25, Math.max(0.85, 0.92 + (latOffset + lngOffset) * 1.5));
+
+    const sensitivity = {
+      area_sqft     : areaFactor,
+      price_per_sqft: ppsFactor,
+      location_score: locFactor,
+      demand_score  : demandFactor,
+      city_encoded  : cityFactor,
+      latitude      : geoFactor,
+      longitude     : geoFactor,
+      bedrooms      : Math.min(1.25, Math.max(0.85, 0.88 + bedrooms * 0.04)),
+      bathrooms     : Math.min(1.25, Math.max(0.85, 0.88 + bathrooms * 0.04)),
+    };
+
+    const rawItems = Object.entries(prediction.feature_importances)
+      .filter(([k]) => k !== 'ptype_encoded')
+      .map(([k, v]) => ({
+        key: k,
+        weight: Math.max(v, 0.005) * (sensitivity[k] || 1),
+      }));
+
+    const totalWeight = rawItems.reduce((acc, item) => acc + item.weight, 0) || 1;
+    const LABELS = {
+      area_sqft     : 'Area (sqft)',
+      price_per_sqft: purpose === 'rent' ? 'Rent / Sq. Ft.' : 'Price / Sq. Ft.',
+      location_score: 'Location Zone',
+      demand_score  : 'Demand Score',
+      city_encoded  : 'City',
+      latitude      : 'Latitude',
+      longitude     : 'Longitude',
+      bedrooms      : 'Bedrooms',
+      bathrooms     : 'Bathrooms',
+    };
+    const VALUES = {
+      area_sqft     : `${Math.round(areaSqft).toLocaleString()} sq ft (${area || 5} ${areaUnit})`,
+      price_per_sqft: pps > 0 ? `Rs ${pps.toLocaleString()} / sq ft${purpose === 'rent' ? '/mo' : ''}` : '—',
+      location_score: `${locationZone || 'Other'} (Tier ${locScore}/5)`,
+      demand_score  : `${demandScore.toFixed(1)} / 6.5`,
+      city_encoded  : `${city} (${zoneInfo.premium.toFixed(2)}× tier)`,
+      latitude      : `${zoneInfo.lat.toFixed(4)}° N`,
+      longitude     : `${zoneInfo.lng.toFixed(4)}° E`,
+      bedrooms      : `${bedrooms} Beds`,
+      bathrooms     : `${bathrooms} ${propType?.key === 'commercial' ? 'Washrooms' : 'Baths'}`,
+    };
+
+    const sorted = rawItems
+      .map(item => ({
+        key  : item.key,
+        name : LABELS[item.key] || item.key,
+        value: VALUES[item.key] || '',
+        exact: (item.weight / totalWeight) * 100,
+      }))
+      .sort((a, b) => b.exact - a.exact);
+
+    // Largest-remainder rounding so percentages cleanly sum to 100%
+    const floored = sorted.map(s => Math.floor(s.exact));
+    let remainder = 100 - floored.reduce((a, b) => a + b, 0);
+    const byFrac = sorted
+      .map((s, idx) => ({ idx, frac: s.exact - floored[idx] }))
+      .sort((a, b) => b.frac - a.frac);
+    for (let i = 0; i < remainder && i < byFrac.length; i++) {
+      floored[byFrac[i].idx] += 1;
+    }
+
+    return sorted.map((s, idx) => ({
+      key  : s.key,
+      name : s.name,
+      value: s.value,
+      pct  : floored[idx],
+    }));
+  })();
 
   /* Insights */
   const insights = [];
@@ -760,10 +940,10 @@ export default function AIPricePrediction() {
                     </div>
                     <div className="ai-conf-bar-wrap">
                       <div style={{fontSize:'0.7rem', color:'#6ee7b7', textAlign:'center', marginBottom:'4px'}}>
-                        Confidence Range
+                        Confidence Range · {confPosPct}% in band
                       </div>
                       <div className="ai-conf-bar-track">
-                        <div className="ai-conf-bar-fill" />
+                        <div className="ai-conf-bar-fill" style={{ width: `${confPosPct}%` }} />
                       </div>
                     </div>
                     <div className="ai-conf-bound">
@@ -798,13 +978,16 @@ export default function AIPricePrediction() {
                   </div>
                   <div className="ai-fi-list">
                     {fiDisplay.map(f => (
-                      <div key={f.name} className="ai-fi-item">
+                      <div key={f.key} className="ai-fi-item">
                         <div className="ai-fi-row">
-                          <span className="ai-fi-name">{f.name}</span>
+                          <span className="ai-fi-name">
+                            {f.name}
+                            {f.value && <span className="ai-fi-val">· {f.value}</span>}
+                          </span>
                           <span className="ai-fi-pct">{f.pct}%</span>
                         </div>
                         <div className="ai-fi-track">
-                          <div className="ai-fi-fill" style={{ width: `${f.pct * 2}%` }} />
+                          <div className="ai-fi-fill" style={{ width: `${Math.min(100, f.pct * 2)}%` }} />
                         </div>
                       </div>
                     ))}
