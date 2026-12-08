@@ -573,13 +573,18 @@ export default function AIPricePrediction() {
   const modelStats = prediction?.model_stats || {};
   const r2Pct = modelStats.r2 ? Math.round(modelStats.r2 * 100) : 0;
 
-  /* Dynamic confidence position: exact (raw - low) / (high - low) inside [0..100] */
+  /* Dynamic Model Confidence %: combines trained R² with interval tightness & room sanity */
   const rawPrice = prediction?.prediction?.raw || 0;
   const lowEst   = prediction?.prediction?.low || 0;
   const highEst  = prediction?.prediction?.high || 0;
-  const confPosPct = (highEst > lowEst && rawPrice > 0)
-    ? Math.min(100, Math.max(0, Math.round(((rawPrice - lowEst) / (highEst - lowEst)) * 100)))
-    : (r2Pct || 50);
+  const confidencePct = (() => {
+    const baseR2 = r2Pct || 90;
+    const tightness = (highEst > lowEst && rawPrice > 0)
+      ? Math.max(60, Math.min(99, 100 - ((highEst - lowEst) / (2 * rawPrice)) * 50))
+      : baseR2;
+    const warningPenalty = (bedroomWarning ? 10 : 0) + (bathroomWarning ? 8 : 0);
+    return Math.min(98, Math.max(55, Math.round(0.7 * baseR2 + 0.3 * tightness - warningPenalty)));
+  })();
 
   /* Feature importance display — exclude ptype_encoded & adapt to given inputs */
   const fiDisplay = (() => {
@@ -1060,10 +1065,10 @@ export default function AIPricePrediction() {
                     </div>
                     <div className="ai-conf-bar-wrap">
                       <div style={{fontSize:'0.7rem', color:'#6ee7b7', textAlign:'center', marginBottom:'4px'}}>
-                        Confidence Range · {confPosPct}% in band
+                        Confidence Level · {confidencePct}%
                       </div>
                       <div className="ai-conf-bar-track">
-                        <div className="ai-conf-bar-fill" style={{ width: `${confPosPct}%` }} />
+                        <div className="ai-conf-bar-fill" style={{ width: `${confidencePct}%` }} />
                       </div>
                     </div>
                     <div className="ai-conf-bound">
