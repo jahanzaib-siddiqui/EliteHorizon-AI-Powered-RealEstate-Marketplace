@@ -171,9 +171,49 @@ export default function InvestmentScore() {
     }
   }, [step, result]);
 
+  const maxAreaForUnit = areaUnit === 'marla' ? 15 : areaUnit === 'kanal' ? 10 : null;
+
+  const handleAreaChange = (val) => {
+    if (val === '') {
+      setArea('');
+      return;
+    }
+    const num = parseFloat(val);
+    if (isNaN(num)) return;
+    if (num < 0) {
+      setArea('1');
+      return;
+    }
+    if (maxAreaForUnit !== null && num > maxAreaForUnit) {
+      setArea(String(maxAreaForUnit));
+      return;
+    }
+    setArea(val);
+  };
+
+  const handleUnitChange = (nextUnit) => {
+    setAreaUnit(nextUnit);
+    const nextMax = nextUnit === 'marla' ? 15 : nextUnit === 'kanal' ? 10 : null;
+    if (nextMax !== null && area !== '') {
+      const num = parseFloat(area);
+      if (!isNaN(num) && num > nextMax) {
+        setArea(String(nextMax));
+      }
+    }
+  };
+
   const runAnalysis = async () => {
-    if (!area || isNaN(area) || parseFloat(area) <= 0) {
+    const parsedArea = parseFloat(area);
+    if (!area || isNaN(parsedArea) || parsedArea <= 0) {
       setError('Please enter a valid area size.');
+      return;
+    }
+    if (areaUnit === 'marla' && parsedArea > 15) {
+      setError('Marla size is limited to a maximum of 15.');
+      return;
+    }
+    if (areaUnit === 'kanal' && parsedArea > 10) {
+      setError('Kanal size is limited to a maximum of 10.');
       return;
     }
     setError('');
@@ -361,20 +401,34 @@ export default function InvestmentScore() {
 
                   {/* Area input */}
                   <div className="is-field">
-                    <label>Property Size</label>
+                    <label>
+                      Property Size
+                      {maxAreaForUnit && (
+                        <span style={{ fontWeight: 500, fontSize: '0.78rem', color: '#64748b', marginLeft: '8px' }}>
+                          (Max {maxAreaForUnit} {areaUnit === 'marla' ? 'Marla' : 'Kanal'})
+                        </span>
+                      )}
+                    </label>
                     <div className="is-area-row">
                       <input
                         type="number"
                         className="is-input"
-                        placeholder="Enter size e.g. 5, 10, 1"
+                        placeholder={
+                          areaUnit === 'marla'
+                            ? 'Enter size (1–15 Marla)'
+                            : areaUnit === 'kanal'
+                            ? 'Enter size (1–10 Kanal)'
+                            : 'Enter size in Sq. Ft.'
+                        }
                         value={area}
-                        onChange={(e) => setArea(e.target.value)}
+                        onChange={(e) => handleAreaChange(e.target.value)}
                         min="1"
+                        max={maxAreaForUnit ?? undefined}
                       />
                       <select
                         className="is-input"
                         value={areaUnit}
-                        onChange={(e) => setAreaUnit(e.target.value)}
+                        onChange={(e) => handleUnitChange(e.target.value)}
                       >
                         <option value="marla">Marla</option>
                         <option value="kanal">Kanal</option>
